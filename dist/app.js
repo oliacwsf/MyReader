@@ -110,6 +110,14 @@ function patchRecent(path, patch) {
     if (r.path === path) Object.assign(r, patch);
   }
 }
+/** 删除单条「最近阅读」记录：仅移除最近阅读列表与数据库 recent 表条目，
+ *  不删除真实文件，也不影响文件管理（全部文件）视图。 */
+async function removeRecent(path) {
+  if (!path) return;
+  await invoke('remove_recent', { path }).catch((e) => { toast('删除记录失败：' + e); });
+  S.recent = S.recent.filter((r) => r.path !== path);
+  renderTable();
+}
 /** 盘符变化自适应：记录里的绝对路径失效时，按「文件名」在当前文件列表中重新定位。
  *  仅在文件名唯一匹配时才替换，避免同名文件产生歧义。 */
 function resolveRecentPath(r) {
@@ -258,7 +266,7 @@ function selectRow(tr, f) {
   $('#btn-open-note').disabled = false;
 }
 function fileContextMenu(e, f) {
-  // 轻量右键菜单：预览 / 导出 / 删除笔记 / 打开笔记
+  // 轻量右键菜单：预览 / 导出 / 删除笔记 / 打开笔记；最近阅读视图额外提供「删除记录」
   const menu = document.createElement('div');
   menu.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;z-index:999;background:#fff;
     border:1px solid #aaa;box-shadow:0 3px 12px rgba(0,0,0,.25);padding:4px;min-width:130px`;
@@ -268,6 +276,10 @@ function fileContextMenu(e, f) {
     ['删除笔记', async () => { await invoke('delete_note', { path: f.path }); patchRecent(f.path, { has_note: false }); await loadFiles(); }],
     ['打开笔记', () => openNoteExternal(f.path)],
   ];
+  // 「最近阅读」视图下追加「删除记录」：只删该条阅读记录（recent 表），不删真实文件
+  if (S.viewMode === 'recent') {
+    items.push(['删除记录', () => removeRecent(f.path)]);
+  }
   for (const [label, fn] of items) {
     const b = document.createElement('div');
     b.textContent = label;
