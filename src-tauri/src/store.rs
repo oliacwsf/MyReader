@@ -113,6 +113,14 @@ impl Db {
         Ok(())
     }
 
+    /// 删除单条「最近阅读」记录：只移除 recent 表中的条目，不触碰真实文件、
+    /// 也不影响文件管理列表（list_files 由目录扫描生成，与 recent 表无关）。
+    pub fn remove_recent(&self, path: &str) -> Result<(), String> {
+        let c = self.conn.lock().map_err(|e| e.to_string())?;
+        c.execute("DELETE FROM recent WHERE file_path = ?", params![path]).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
     // ---- 阅读进度 ----
     pub fn progress(&self, path: &str) -> (i64, i64) {
         if let Ok(c) = self.conn.lock() {

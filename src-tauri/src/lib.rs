@@ -271,6 +271,11 @@ fn record_recent(path: String, state: tauri::State<'_, AppState>) -> Result<(), 
 }
 
 #[tauri::command]
+fn remove_recent(path: String, state: tauri::State<'_, AppState>) -> Result<(), String> {
+    state.db.remove_recent(&path)
+}
+
+#[tauri::command]
 fn load_note(path: String, state: tauri::State<'_, AppState>) -> String {
     state.note_text(&path)
 }
@@ -443,7 +448,7 @@ pub fn run() {
             open_book, get_page, read_file_base64, read_file_bytes,
             read_file_range, file_size, write_file_base64, clear_book,
             load_note, save_note, delete_note, export_note,
-            get_recent, record_recent,
+            get_recent, record_recent, remove_recent,
             set_note_meta, clear_note_meta,
             get_progress, set_progress,
             get_bookmarks, set_bookmarks,
