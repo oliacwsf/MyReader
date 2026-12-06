@@ -867,6 +867,14 @@ async function pdfRangeTransport(path) {
   return t;
 }
 
+// PDF.js 的内置 CMap 数据（中文 GBK/GB2312 等）不打包进 pdf.min.js/pdf.worker.min.js，
+// 必须通过 cMapUrl 外部加载 .bcmap 文件；否则「未嵌入字体 + 无 ToUnicode」的中文 PDF
+// 会整段缺字（如知网 CNKI 导出的 GBK-EUC-H 字体）。cmaps 放在 dist/vendor/cmaps/ 下。
+const CMAP_URL = (() => {
+  try { return new URL('vendor/cmaps/', document.baseURI).href; }
+  catch (e) { return './cmaps/'; }
+})();
+
 async function loadPdfDoc(path) {
   // 大、中文件优先按字节区间读取；小文件直接读字节。正常路径不再等待 asset 协议超时。
   try {
@@ -874,6 +882,7 @@ async function loadPdfDoc(path) {
     if (range) {
       return await window.pdfjsLib.getDocument({
         range, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: true,
+        cMapUrl: CMAP_URL, cMapPacked: true,
       }).promise;
     }
   } catch (e) {
@@ -889,7 +898,7 @@ async function loadPdfDoc(path) {
     data = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
   }
-  return window.pdfjsLib.getDocument({ data }).promise;
+  return window.pdfjsLib.getDocument({ data, cMapUrl: CMAP_URL, cMapPacked: true }).promise;
 }
 
 /** 用 pdf.js 解析 PDF 自带书签（outline），作为目录的兜底。
